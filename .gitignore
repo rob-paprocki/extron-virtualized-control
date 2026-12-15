@@ -1,62 +1,16 @@
-# Secrets, never commit
-*.pw
-*_pass
-.vca_admin_pw
-.vca_luks_pass
-*.ghpat
-.ghpat
-id_ed25519*
-id_rsa*
-!*.pub
-*.cookies
-.r2_creds
-.vca_image_url
-
-# Disk images and firmware blobs: too big or proprietary
+# Images vm/fetch-vca-image.sh downloads or converts, and its unfinished downloads
 *.qcow2
-*.raw
 *.vmdk
+*.raw
 *.vhdx
-*.img
-*.fd
-*_impl.so
-
-# runtime / scratch
-*.log
+*.part
+# Serial logs, UEFI variables and pid files vm/run-vca-lan.sh writes (VCA_DIR, default vm/)
 *-serial.log
+*-vars.fd
 *.pid
-.build/
-
-# extracted Extron material, never commit
-decomp/
-extron-src/
-gcp-runtime/
-runtime/
-so-inventory/
-fw-bin/
-extronlib_API.txt
-
-# local-only working material, never commit
-secring.gpg
-pubring.gpg
-trustdb.gpg
-*.eff
-*.eff.*
-*-decrypted.*
-*-plaintext.*
-xi-gnupg/
-qxi-gnupg/
-fw-extracted/
-/fw-analysis/
-
-# generated provisioning files
-*.seed.iso
-cloud-init/user-data
-cloud-init/meta-data
-cloud-init/network-config
-OVMF_VARS*.fd
-smoke.json
+# Pinned identity files (docs/FIRSTBOOT_IDENTITY.md): every serial, the host's default password among them
+vca_config.json
+mac_pool.json
+# Python bytecode from the tests
 __pycache__/
 *.pyc
-.claude/
-wordlist.local

@@ -7,5 +7,5 @@ R2_ACCOUNT_ID=your_cloudflare_account_id_hex
 R2_ACCESS_KEY_ID=your_r2_access_key_id
 R2_SECRET_ACCESS_KEY=your_r2_secret_access_key
 R2_BUCKET=vca-images
-R2_KEY=vca-portable-1.02.qcow2
+R2_KEY=vca-bookworm-20261214-587e5a1.qcow2
 R2_ENDPOINT=https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com

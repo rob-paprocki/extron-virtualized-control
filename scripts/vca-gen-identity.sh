@@ -44,12 +44,16 @@ host = {
   "ethaddr": (host_mac if host_mac else laa_mac()).lower(),
   "unitser": uniq(serial, used_ser),
 }
-with open(os.path.join(cfgdir, "vca_config.json"), "w") as f:
+# New files are owner-only (the serial is the admin/root password); an existing file keeps its mode.
+def private(name):
+    return os.fdopen(os.open(os.path.join(cfgdir, name), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w")
+
+with private("vca_config.json") as f:
     json.dump(host, f)
 
 # VCP pool: KEEP unitassy 60-1838-01 (VCP model), LAA MACs, unique serials
 arr = [{"ethaddr": uniq(laa_mac, used_mac), "unitser": uniq(serial, used_ser)} for _ in range(pool)]
-with open(os.path.join(cfgdir, "mac_pool.json"), "w") as f:
+with private("mac_pool.json") as f:
     json.dump({"unitassy": "60-1838-01", "container_array": arr}, f)
 
 # drop any stale per-container stamped identity so it re-stamps from the new pool on next start

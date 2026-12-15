@@ -5,8 +5,10 @@ Checks every git-tracked file (or every file under a directory), except
 anything in private/:
 
   * email addresses: only placeholders (example.com and its subdomains,
-    .invalid), the personal domain rpaprocki.com and its subdomains, and a few
-    service addresses are allowed;
+    .invalid), the project's own domain and its subdomains, and a few service
+    addresses are allowed. The own domain is not written here: it is the host
+    of DEFAULT_URL in vm/fetch-vca-image.sh (next to this file) minus its first
+    label, and the check stops if that can't be read;
   * IPv4/IPv6 addresses: only the example network 192.168.100.0/24, loopback,
     0.0.0.0 / 255.255.255.255, the documentation ranges and a few well-known
     public resolvers;
@@ -37,15 +39,46 @@ ALLOWED_NETS = [ipaddress.ip_network(n) for n in (
     "127.0.0.0/8", "192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "2001:db8::/32")]
 ALLOWED_IPS = {ipaddress.ip_address(a) for a in (
     "0.0.0.0", "255.255.255.255", "1.1.1.1", "1.0.0.1", "8.8.8.8", "8.8.4.4", "9.9.9.9",
+    # Extron's published factory-default device address: a documented public constant that Toolbelt
+    # reaches a new unit on, not a private/site address. Legitimate in docs describing VCA behaviour.
+    "192.168.254.250",
     "::", "::1")}
 
 
-def email_ok(addr):
+FETCH_SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "vm", "fetch-vca-image.sh")
+DEFAULT_URL_LINE = re.compile(r'^DEFAULT_URL="https://([A-Za-z0-9.-]+)(?::\d+)?/[^"\s]*"$', re.M)
+
+
+class SetupError(Exception):
+    """The check can't work out what it allows; it stops rather than guess."""
+
+
+def own_domain(path=FETCH_SCRIPT):
+    """The domain of the published image's host: DEFAULT_URL's host minus its first label."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            hosts = set(DEFAULT_URL_LINE.findall(f.read()))
+    except (OSError, UnicodeDecodeError):
+        raise SetupError("can't read vm/fetch-vca-image.sh, where the allowed email domain "
+                         "comes from") from None
+    if len(hosts) != 1:
+        raise SetupError("vm/fetch-vca-image.sh needs exactly one DEFAULT_URL=\"https://HOST/...\" "
+                         "line (the allowed email domain comes from its host)")
+    labels = hosts.pop().lower().split(".")
+    if len(labels) < 3 or not all(labels):
+        # Two labels would leave a bare top-level domain: every address under it would pass.
+        raise SetupError("DEFAULT_URL's host in vm/fetch-vca-image.sh needs at least three labels "
+                         "(name.domain.tld) for the allowed email domain")
+    return ".".join(labels[1:])
+
+
+def email_ok(addr, own):
     a = addr.lower()
     domain = a.split("@", 1)[1]
     return (a in ALLOWED_EMAILS or domain == "example.com" or domain.endswith(".example.com")
             or domain.endswith(".invalid") or domain in ("example.org", "example.net")
-            or domain == "rpaprocki.com" or domain.endswith(".rpaprocki.com"))
+            or domain == own or domain.endswith("." + own))
 
 
 def ip_ok(ip):
@@ -54,11 +87,13 @@ def ip_ok(ip):
     return ip in ALLOWED_IPS or any(ip in n for n in ALLOWED_NETS if n.version == ip.version)
 
 
-def scan_text(text):
-    """Yield (line_number, kind) for every disallowed value."""
+def scan_text(text, own=None):
+    """Yield (line_number, kind) for every disallowed value. OWN is the allowed own domain
+    (default: own_domain())."""
+    own = own_domain() if own is None else own
     for n, line in enumerate(text.splitlines(), 1):
         for m in EMAIL.finditer(line):
-            if not email_ok(m.group(0)):
+            if not email_ok(m.group(0), own):
                 yield n, "email address"
         for m in IPV4.finditer(line):
             try:
@@ -84,10 +119,13 @@ def files_in(root):
         out = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True,
                              check=True).stdout.decode()
         return [f for f in out.split("\0") if f]
+    # No git (a release tarball, a copy): walk the tree, minus the bytecode a test run leaves.
     found = []
-    for d, _dirs, names in os.walk(root):
+    for d, dirs, names in os.walk(root):
+        dirs[:] = [x for x in dirs if x != "__pycache__"]
         for name in names:
-            found.append(os.path.relpath(os.path.join(d, name), root).replace(os.sep, "/"))
+            if not name.endswith(".pyc"):
+                found.append(os.path.relpath(os.path.join(d, name), root).replace(os.sep, "/"))
     return found
 
 
@@ -160,9 +198,33 @@ def excluded_paths(root):
         return []
 
 
-def check(root):
+# Folders whose files are private except for the ones named here. The release removes the rest,
+# file by file, so a new file in one of them would be published unless it's excluded too. A
+# public copy (no private/ folder) must hold nothing else there.
+PUBLIC_ONLY = {"scripts/vca-firstboot": {"vca-carryover.py"}}
+
+
+def public_only_problems(root, files):
+    if os.path.isdir(os.path.join(root, "private")):
+        return []
+    problems = []
+    for rel in files:
+        folder, _, name = rel.rpartition("/")
+        if "__pycache__" in rel.split("/") or rel.endswith(".pyc"):
+            continue
+        for top, allowed in PUBLIC_ONLY.items():
+            if rel.startswith(top + "/") and not (folder == top and name in allowed):
+                problems.append("%s: only %s from %s/ is public" % (rel, ", ".join(sorted(allowed)), top))
+    return problems
+
+
+def check(root, own=None):
+    """Problems under ROOT. OWN is the allowed own email domain (default: own_domain(), which
+    raises SetupError when it can't be read)."""
+    own = own_domain() if own is None else own
     problems = []
     skip = excluded_paths(root)
+    problems.extend(public_only_problems(root, files_in(root)))
     for rel in sorted(files_in(root)):
         if rel == "private" or rel.startswith("private/") or rel.startswith(".git/"):
             continue
@@ -176,21 +238,25 @@ def check(root):
             bad = image_problem(root, rel)
             if bad:
                 problems.append(bad)
-            for _line, kind in scan_text(rel):            # the image's name still counts
+            for _line, kind in scan_text(rel, own):       # the image's name still counts
                 problems.append("%s: %s in the file name" % (rel, kind))
             continue
         except OSError:
             continue
-        for line, kind in scan_text(text):
+        for line, kind in scan_text(text, own):
             problems.append("%s:%d: %s not allowed in public files" % (rel, line, kind))
-        for _line, kind in scan_text(rel):                # file names too
+        for _line, kind in scan_text(rel, own):           # file names too
             problems.append("%s: %s in the file name" % (rel, kind))
     return problems
 
 
 def main(argv):
     root = argv[1] if len(argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    problems = check(root)
+    try:
+        problems = check(root)
+    except SetupError as e:
+        print("check_repo: STOPPED: %s" % e)
+        return 1
     for p in problems:
         print(p)
     print("check_repo: %s" % ("%d problem(s)" % len(problems) if problems else "OK"))
