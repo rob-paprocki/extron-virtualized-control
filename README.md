@@ -36,19 +36,19 @@ Hardware virtualization is strongly recommended. Pure software emulation (TCG) r
 
 ```bash
 git clone https://github.com/rob-paprocki/extron-virtualized-control.git && cd extron-virtualized-control
-./vm/fetch-vca-image.sh      # downloads vca-bookworm-20261214-587e5a1.qcow2 (the 2.0.0 image) and verifies its checksum
+./vm/fetch-vca-image.sh      # downloads vca-bookworm-20261228-93acf5e.qcow2 (the 2.0.1 image) and verifies its checksum
 ```
 
 The fetch script needs no configuration. It stops with `CHECKSUM MISMATCH` if the download doesn't match the published checksum. It never replaces a file: run it again and it keeps an image that still matches, and stops at one that has changed (`--force` replaces it).
 
-Coming from the 1.0.0 image (`vca-portable-1.02.qcow2`), deploy the 2.0.0 image as a new VM. Moving a unit off the 1.0.0 image hasn't been tested. See [docs/DEPLOY.md](docs/DEPLOY.md).
+Coming from the 1.0.0 image (`vca-portable-1.02.qcow2`), deploy the 2.0.1 image as a new VM. Moving a unit off the 1.0.0 image hasn't been tested. See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Quick start
 
 Each unit boots its own copy of the download, so the download stays fresh for the next one. The copy line never copies over a disk that's already there. Do the first boot on QEMU's NAT, where nobody else sees the unit's serials. The unit takes `VCA_MAC` as its own MAC, so give each VM its own:
 
 ```bash
-[ -e vca1.qcow2 ] || cp vca-bookworm-20261214-587e5a1.qcow2 vca1.qcow2
+[ -e vca1.qcow2 ] || cp vca-bookworm-20261228-93acf5e.qcow2 vca1.qcow2
 VCA_NETDEV="user,id=n0,hostfwd=tcp:127.0.0.1:8443-:443" VCA_MEM=10G VCA_MAC=00:00:5E:00:53:20 ./vm/run-vca-lan.sh vca1.qcow2
 ```
 
@@ -86,9 +86,9 @@ The full walkthrough for each hypervisor is in [docs/DEPLOY.md](docs/DEPLOY.md).
 | `vm/fetch-vca-image.sh` | Pulls the image with a plain `curl`; `--convert` makes a vmdk, raw or vhdx copy |
 | `vm/run-vca-lan.sh` | Boots the image bridged under QEMU; fetches it first if it's missing |
 | `scripts/vca-proxmox.sh` | Proxmox installer in the community-scripts style; fetches, verifies and builds the VM |
-| `scripts/vca-gen-identity.sh` | The 1.0.0 image's identity generator: serials and locally administered `02:` MACs, written into a mounted image. To pin an identity on the 2.0.0 image, see [docs/FIRSTBOOT_IDENTITY.md](docs/FIRSTBOOT_IDENTITY.md#pinning-an-identity) |
+| `scripts/vca-gen-identity.sh` | The 1.0.0 image's identity generator: serials and locally administered `02:` MACs, written into a mounted image. To pin an identity on the 2.0.1 image, see [docs/FIRSTBOOT_IDENTITY.md](docs/FIRSTBOOT_IDENTITY.md#pinning-an-identity) |
 | `scripts/r2-publish-image.sh` | Uploads an image to a private Cloudflare R2 bucket and prints a presigned URL and sha256 |
-| `firstboot/` | The first-boot identity hook and generator of the 1.0.0 image. The 2.0.0 image's first boot is described in [docs/FIRSTBOOT_IDENTITY.md](docs/FIRSTBOOT_IDENTITY.md) |
+| `firstboot/` | The first-boot identity hook and generator of the 1.0.0 image. The 2.0.1 image's first boot is described in [docs/FIRSTBOOT_IDENTITY.md](docs/FIRSTBOOT_IDENTITY.md) |
 
 ## Configuration
 

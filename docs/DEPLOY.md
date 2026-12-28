@@ -12,15 +12,15 @@ times as you like without collisions. See [FIRSTBOOT_IDENTITY.md](FIRSTBOOT_IDEN
 
 ## Get the image
 
-The 2.0.0 image is published at:
+The 2.0.1 image is published at:
 
-    https://vca-images.rpaprocki.com/vca-bookworm-20261214-587e5a1.qcow2
-    sha256  511b4505281a7789b3e2adefb2e5fb27725b2668cca264063111d8278fe90b32
+    https://vca-images.rpaprocki.com/vca-bookworm-20261228-93acf5e.qcow2
+    sha256  c655d878ea3ed17b7c840ad7b88e03c2ec8b2f49e3050439086fda17d2f2487b
 
 `vm/fetch-vca-image.sh` downloads it and checks that checksum, with no configuration:
 
 ```bash
-./vm/fetch-vca-image.sh                     # downloads vca-bookworm-20261214-587e5a1.qcow2
+./vm/fetch-vca-image.sh                     # downloads vca-bookworm-20261228-93acf5e.qcow2
 ./vm/fetch-vca-image.sh --convert vmdk      # also makes a .vmdk (VMware)
 ./vm/fetch-vca-image.sh --convert raw       # also makes a .raw (TrueNAS, bhyve)
 ./vm/fetch-vca-image.sh --convert vhdx      # also makes a .vhdx (Hyper-V)
@@ -36,7 +36,7 @@ downloads the image on its own, so on those two you can skip this step. You can 
 directly, but `curl -o` replaces whatever has that name, so use a path that holds no unit's disk:
 
 ```bash
-curl -fL https://vca-images.rpaprocki.com/vca-bookworm-20261214-587e5a1.qcow2 -o vca-bookworm-20261214-587e5a1.qcow2
+curl -fL https://vca-images.rpaprocki.com/vca-bookworm-20261228-93acf5e.qcow2 -o vca-bookworm-20261228-93acf5e.qcow2
 ```
 
 ### Hosting your own image (optional)
@@ -51,7 +51,7 @@ from your own private Cloudflare R2 bucket, set `VCA_IMAGE_URL` or write a URL t
    fetch tooling uses in preference to the default. The script only uploads a sealed image, one
    with a seal record (`<image.qcow2>.seal.json`) that matches the file and marks a release seal.
    `fetch-vca-image.sh` downloads the qcow2 alone, with no seal record, so re-hosting a downloaded
-   image (2.0.0 or 1.0.0) needs `--force`. Add `--dry-run` to run the checks without uploading.
+   image of any version needs `--force`. Add `--dry-run` to run the checks without uploading.
 3. Presigned URLs expire after 7 days. To mint a new one, run
    `python3 scripts/r2.py presign <key> 604800 > ~/.vca_image_url`. Set `VCA_IMAGE_URL` to override the
    URL for a single command. The tools check the published image against its own checksum, so a
@@ -78,7 +78,7 @@ first boot on QEMU's NAT, where nobody else can see the unit (see
 
 ```bash
 # One copy per unit. This line never copies over a disk that's already there.
-[ -e vca1.qcow2 ] || cp vca-bookworm-20261214-587e5a1.qcow2 vca1.qcow2
+[ -e vca1.qcow2 ] || cp vca-bookworm-20261228-93acf5e.qcow2 vca1.qcow2
 # First boot on QEMU's NAT.
 # The unit uses VCA_MAC as its own MAC: give each VM its own (this one is a documentation example).
 VCA_NETDEV="user,id=n0,hostfwd=tcp:127.0.0.1:8443-:443" VCA_MEM=10G VCA_MAC=00:00:5E:00:53:20 ./vm/run-vca-lan.sh vca1.qcow2
@@ -143,7 +143,7 @@ boot; to read its serial with `guestfish` afterwards, `pvesm path <volume ID>` g
 ### VMware (Workstation, Fusion, ESXi)
 
 ```bash
-./vm/fetch-vca-image.sh --convert vmdk     # makes vca-bookworm-20261214-587e5a1.vmdk
+./vm/fetch-vca-image.sh --convert vmdk     # makes vca-bookworm-20261228-93acf5e.vmdk
 ```
 
 Create a VM with "I'll install the OS later", pick Linux / Debian 12 64-bit, and set the firmware to
@@ -157,13 +157,13 @@ vSwitch, set Promiscuous mode, MAC address changes and Forged transmits to Accep
 ```
 
 Create a new VM, choose Emulate on Apple Silicon (x86-64 emulation, slow) or Virtualize on Intel
-(fast), pick Other, skip the ISO and boot with UEFI. Import `vca-bookworm-20261214-587e5a1.qcow2`
+(fast), pick Other, skip the ISO and boot with UEFI. Import `vca-bookworm-20261228-93acf5e.qcow2`
 directly, since UTM reads qcow2. Use Bridged networking so the VM shows up on your LAN.
 
 ### TrueNAS
 
 ```bash
-./vm/fetch-vca-image.sh --convert raw       # makes vca-bookworm-20261214-587e5a1.raw
+./vm/fetch-vca-image.sh --convert raw       # makes vca-bookworm-20261228-93acf5e.raw
 ```
 
 - SCALE (KVM): add a UEFI VM and create a zvol at least as large as the image. Write the `.raw` to
@@ -174,7 +174,7 @@ directly, since UTM reads qcow2. Use Bridged networking so the VM shows up on yo
 ### Hyper-V (Windows)
 
 ```bash
-./vm/fetch-vca-image.sh --convert vhdx      # makes vca-bookworm-20261214-587e5a1.vhdx
+./vm/fetch-vca-image.sh --convert vhdx      # makes vca-bookworm-20261228-93acf5e.vhdx
 ```
 
 Create a Generation 2 VM, turn off Secure Boot, attach the `.vhdx` and boot. On the VM's NIC, enable
@@ -240,8 +240,8 @@ For how identity and credentials work, see [FIRSTBOOT_IDENTITY.md](FIRSTBOOT_IDE
 ### Coming from 1.0.0
 
 The 1.0.0 image (`vca-portable-1.02.qcow2`) had a root shell on port 2222, an admin web UI with no
-password set, and `02:` MACs. Carrying a unit off it onto the 2.0.0 image hasn't been tested, so
-deploy the 2.0.0 image as a new VM and set the unit up again. Keep the old VM, powered off, until
+password set, and `02:` MACs. Carrying a unit off it onto the 2.0.1 image hasn't been tested, so
+deploy the 2.0.1 image as a new VM and set the unit up again. Keep the old VM, powered off, until
 the new one works.
 
 ---
@@ -254,8 +254,8 @@ passwords, hostname, licenses, settings, the SSH host keys and TLS certificate, 
 last DHCP address, a redundant pair's data, and every VCP's program, settings, licenses, logs and
 accounts.
 
-The new image has to support carry-over. The 2.0.0 image above does. The 1.0.0 image doesn't, and
-carrying a unit off it hasn't been tested.
+The new image has to support carry-over. The 2.0.1 image above does, as did 2.0.0. The 1.0.0
+image doesn't, and carrying a unit off it hasn't been tested.
 
 Every tool below runs from a checkout of this repository, because it uses
 `scripts/vca-firstboot/vca-carryover.py`.

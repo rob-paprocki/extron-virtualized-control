@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-28
+
+**Upgrading:** Move a 2.0.0 unit onto the 2.0.1 image, `vca-bookworm-20261228-93acf5e.qcow2`, with carry-over: `vm/run-vca-lan.sh --carry-from` or `scripts/vca-proxmox.sh --upgrade`. The unit keeps its serial, accounts, settings and VCP programs (see [Upgrading a deployed unit](docs/DEPLOY.md#upgrading-a-deployed-unit)). On a unit carried over with DHCP on, the saved static address is still the last lease 2.0.0 copied there, so type the address you want when you turn DHCP off.
+
+### Fixed
+
+- Toolbelt's Set IP gives a new address to a unit on Extron's factory address, 192.168.254.250. On 2.0.0 the unit's Set IP listener quit at boot, so Toolbelt got no answer. The host's services now start in a stock VCA 100's order, which keeps the listener running.
+- With DHCP on, the unit no longer saves each new lease as its static address. Turning DHCP off without typing an address goes back to the last static address saved, as on a stock VCA. A unit that never had one goes to the factory default, 192.168.254.250/24 with no gateway, where Toolbelt's Set IP can reach it.
+
+
 ## [2.0.0] - 2026-12-15
 **Upgrading:** Deploy the 2.0.0 image as a new VM; moving a unit off the 1.0.0 image is untested. There's no network root shell any more: port 2222 is gone and SSH takes keys only. Sign in to the admin web UI as `admin` with the unit's serial: the host's `admin` and `user` passwords are the serial until you change them in Settings > Passwords. ControlScript program authors: read the Changed entries, which list where programs now get stock xi behaviour.
 

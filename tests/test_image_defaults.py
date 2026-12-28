@@ -43,9 +43,19 @@ class ImageDefaults(unittest.TestCase):
         self.assertEqual(one(r"^    sha256  ([0-9a-f]{64})$", deploy, "DEPLOY sha256"), sha)
 
         # Every image name the user-facing docs mention is this one (or the 1.0.0 image's).
-        for rel in ("README.md", "docs/DEPLOY.md", "docs/FIRSTBOOT_IDENTITY.md", "CHANGELOG.md"):
-            names = set(re.findall(r"vca-bookworm-\d{8}-[0-9a-f]{7}", read(rel)))
+        pat = r"vca-bookworm-\d{8}-[0-9a-f]{7}"
+        for rel in ("README.md", "docs/DEPLOY.md", "docs/FIRSTBOOT_IDENTITY.md"):
+            names = set(re.findall(pat, read(rel)))
             self.assertEqual(names, {name[:-len(".qcow2")]}, rel)
+        # The changelog's newest section that names an image names this one; older release
+        # sections keep the image they shipped with.
+        for section in re.split(r"^## ", read("CHANGELOG.md"), flags=re.M)[1:]:
+            names = set(re.findall(pat, section))
+            if names:
+                self.assertEqual(names, {name[:-len(".qcow2")]}, "CHANGELOG.md: " + section.split("\n", 1)[0])
+                break
+        else:
+            self.fail("CHANGELOG.md names no image")
 
     @unittest.skipUnless(os.path.isfile(os.path.join(ROOT, "private", "release.conf")),
                          "no private/ here (a published copy)")

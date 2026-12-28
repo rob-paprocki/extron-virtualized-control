@@ -35,7 +35,7 @@ while [ $# -gt 0 ]; do
     *)            break;;
   esac
 done
-IMG=${1:-$D/vca-bookworm-20261214-587e5a1.qcow2}
+IMG=${1:-$D/vca-bookworm-20261228-93acf5e.qcow2}
 CARRY="$HERE/../scripts/vca-firstboot/vca-carryover.py"
 if [ -n "$CARRY_FROM" ]; then
   [ -f "$CARRY" ] || { echo "--carry-from needs scripts/vca-firstboot/vca-carryover.py from the repo next to this script"; exit 1; }
@@ -43,7 +43,7 @@ if [ -n "$CARRY_FROM" ]; then
   [ -f "$CARRY_FROM" ] || { echo "no old disk at $CARRY_FROM"; exit 1; }
   [ "$(readlink -f "$CARRY_FROM")" != "$(readlink -f "$IMG")" ] || { echo "the old disk and the new image are the same file"; exit 1; }
 fi
-# fetch the image if it isn't there: the published 2.0.0 image (checked against its sha256), or
+# fetch the image if it isn't there: the published 2.0.1 image (checked against its sha256), or
 # your own if $VCA_IMAGE_URL or ~/.vca_image_url names one (see fetch-vca-image.sh)
 FETCHED=0
 if [ ! -f "$IMG" ]; then

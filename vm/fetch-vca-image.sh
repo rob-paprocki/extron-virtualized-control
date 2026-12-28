@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # fetch-vca-image.sh -- pull the VCA qcow2 with a plain curl, and (optionally) convert it to
-# another hypervisor's disk format. With no settings it fetches the published 2.0.0 image and
+# another hypervisor's disk format. With no settings it fetches the published 2.0.1 image and
 # checks its built-in sha256. No secret is baked in: to host your own image, point it at a
 # private R2 presigned link minted by scripts/r2-publish-image.sh.
 #
-#   ./vm/fetch-vca-image.sh                       # -> vca-bookworm-20261214-587e5a1.qcow2
+#   ./vm/fetch-vca-image.sh                       # -> vca-bookworm-20261228-93acf5e.qcow2
 #   ./vm/fetch-vca-image.sh --out /path/img.qcow2 # custom output path
 #   ./vm/fetch-vca-image.sh --convert vmdk        # fetch + make <img>.vmdk (VMware)
 #   ./vm/fetch-vca-image.sh --convert raw         # fetch + make <img>.raw  (TrueNAS zvol)
@@ -16,7 +16,7 @@
 #   VCA_IMAGE_URL="$(cat ~/.vca_image_url)" VCA_IMAGE_SHA256="$(cat ~/.vca_image_url.sha256)" \
 #     ssh target 'bash -s' < vm/fetch-vca-image.sh
 #
-# URL     (first found): $VCA_IMAGE_URL, else ~/.vca_image_url, else the published 2.0.0 image
+# URL     (first found): $VCA_IMAGE_URL, else ~/.vca_image_url, else the published 2.0.1 image
 # sha256  (first found): $VCA_IMAGE_SHA256, else the published image's own when that's the URL,
 #         else ~/.vca_image_url.sha256. A URL with none of these isn't checked.
 #
@@ -29,7 +29,7 @@
 #
 # --carry-from runs scripts/vca-carryover.sh upgrade on the fetched image (so it needs the repo
 # checkout, not the ssh pipe above): the old disk is only read, and the image must take a
-# carry-over, as the default 2.0.0 image does.
+# carry-over, as the default 2.0.1 image does.
 # vca-carryover.sh needs scripts/vca-firstboot/vca-carryover.py from the same checkout. It
 # refuses an --out that already exists, with or without --force. With --convert, the carry goes
 # into the qcow2 before it is converted, and the qcow2 is deleted after, so the bundle is on one
@@ -41,7 +41,7 @@
 # need no disk tools: the new image reads the old disk itself at its first boot.
 set -euo pipefail
 
-OUT=vca-bookworm-20261214-587e5a1.qcow2
+OUT=vca-bookworm-20261228-93acf5e.qcow2
 CONVERT=""
 CARRY_FROM=""
 FORCE=0
@@ -78,8 +78,8 @@ if [ -n "$CARRY_FROM" ]; then
   if [ -n "$CONV" ] && [ -e "$CONV" ]; then echo "$CONV exists; not overwriting it"; exit 1; fi
 fi
 
-DEFAULT_URL="https://vca-images.rpaprocki.com/vca-bookworm-20261214-587e5a1.qcow2"
-DEFAULT_SHA="511b4505281a7789b3e2adefb2e5fb27725b2668cca264063111d8278fe90b32"
+DEFAULT_URL="https://vca-images.rpaprocki.com/vca-bookworm-20261228-93acf5e.qcow2"
+DEFAULT_SHA="c655d878ea3ed17b7c840ad7b88e03c2ec8b2f49e3050439086fda17d2f2487b"
 URL=${VCA_IMAGE_URL:-}
 [ -z "$URL" ] && [ -f "$HOME/.vca_image_url" ] && URL=$(cat "$HOME/.vca_image_url")
 [ -z "$URL" ] && URL="$DEFAULT_URL"

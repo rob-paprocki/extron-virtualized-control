@@ -5,7 +5,7 @@ the same host serial and the same VCP MAC and serial pool. On a shared LAN the c
 each other. To avoid that, each deployment generates its own identity on first boot, uses it, and
 then disarms itself. You don't edit anything by hand.
 
-This page describes the 2.0.0 image (`vca-bookworm-20261214-587e5a1.qcow2`). The 1.0.0 image
+This page describes the 2.0.1 image (`vca-bookworm-20261228-93acf5e.qcow2`). The 1.0.0 image
 worked differently; see [The 1.0.0 image](#the-100-image) at the end.
 
 ## What an identity is
@@ -74,8 +74,8 @@ serials, and prints the folder's path and the host serial, which is the admin pa
 ./vm/fetch-vca-image.sh              # from the checkout
 U=vca1.qcow2                         # the unit's disk: a new name for each unit
 unset IMG
-[ -e "$U" ] || cp vca-bookworm-20261214-587e5a1.qcow2 "$U"
-cmp -s vca-bookworm-20261214-587e5a1.qcow2 "$U" && IMG=$PWD/$U || echo "$U has booted or is pinned already: pick a new name"
+[ -e "$U" ] || cp vca-bookworm-20261228-93acf5e.qcow2 "$U"
+cmp -s vca-bookworm-20261228-93acf5e.qcow2 "$U" && IMG=$PWD/$U || echo "$U has booted or is pinned already: pick a new name"
 T=$(mktemp -d); echo "identity folder: $T"
 cd "$T"
 python3 - <<'PY'
@@ -130,7 +130,7 @@ Hyper-V, convert with `-O raw` or `-O vhdx` instead, as the fetch script does.
 
 On plain QEMU, don't convert. Go back to the checkout and boot the pinned file by its path, on
 QEMU's NAT for the first sign-in (see [DEPLOY.md](DEPLOY.md#plain-qemu--kvm-linux)). With no
-path, `run-vca-lan.sh` boots `vm/vca-bookworm-20261214-587e5a1.qcow2` instead, and fetches a
+path, `run-vca-lan.sh` boots `vm/vca-bookworm-20261228-93acf5e.qcow2` instead, and fetches a
 fresh, unpinned copy if it isn't there.
 
 ```bash
@@ -148,7 +148,7 @@ the same shell after QEMU exits, or delete the path the first block printed.
 If the pinned files don't parse, first boot logs that and generates a new identity.
 
 `scripts/vca-gen-identity.sh` is the 1.0.0 image's generator. It gives the VCPs locally
-administered `02:` MACs, which match no Extron device, so don't pin its output on the 2.0.0 image.
+administered `02:` MACs, which match no Extron device, so don't pin its output on the 2.0.1 image.
 
 There's no SSH shell to re-arm a running unit from. For a new identity, deploy a fresh copy of the
 image.

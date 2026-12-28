@@ -20,7 +20,7 @@
 # kept, stopped, with onboot off, so the two never run together. If it worked, you're offered to
 # delete the old VM (default: keep it). If not, the new VM is stopped and deleted (or kept,
 # stopped, if you ask for a look) and the old one is started again. The new image must take a
-# carry-over request, as the default 2.0.0 image does.
+# carry-over request, as the default 2.0.1 image does.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
 
@@ -112,8 +112,8 @@ fi
 # Default image source: $VCA_IMAGE_URL or ~/.vca_image_url if set (your own image, such as a
 # presigned URL from scripts/r2-publish-image.sh), else the published image, which is checked
 # against its own sha256 below. No secret lives in this script.
-IMG_URL_BUILTIN="https://vca-images.rpaprocki.com/vca-bookworm-20261214-587e5a1.qcow2"
-IMG_SHA_BUILTIN="511b4505281a7789b3e2adefb2e5fb27725b2668cca264063111d8278fe90b32"
+IMG_URL_BUILTIN="https://vca-images.rpaprocki.com/vca-bookworm-20261228-93acf5e.qcow2"
+IMG_SHA_BUILTIN="c655d878ea3ed17b7c840ad7b88e03c2ec8b2f49e3050439086fda17d2f2487b"
 IMG_URL_DEFAULT="${VCA_IMAGE_URL:-}"
 [ -z "$IMG_URL_DEFAULT" ] && [ -f "$HOME/.vca_image_url" ] && IMG_URL_DEFAULT=$(cat "$HOME/.vca_image_url")
 [ -z "$IMG_URL_DEFAULT" ] && IMG_URL_DEFAULT="$IMG_URL_BUILTIN"
@@ -225,7 +225,7 @@ if [ "$RANDID" = yes ] || [ "$FIXVTLP" = yes ]; then
   sleep 1; partprobe "$ND" 2>/dev/null || true
   MNT="$WORK/mnt"; mkdir -p "$MNT"
   # root = the partition labelled vca-root, else the one that holds /opt/extron_config (the
-  # 2.0.0 image's root). Only $ND's own partitions: a label lookup across the host
+  # 2.0.x images' root). Only $ND's own partitions: a label lookup across the host
   # could pick another VM's disk (a zvol, a second nbd) and write into it.
   ROOTDEV=$(lsblk -nrpo NAME,LABEL "$ND" 2>/dev/null | awk '$2 == "vca-root" {print $1; exit}')
   if [ -z "$ROOTDEV" ]; then
